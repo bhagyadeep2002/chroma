@@ -1,0 +1,95 @@
+{
+  "name": "Compact LUT",
+  "version": 1,
+  "architecture": "Siamese CNN with polynomial LUT decoder",
+  "parameters": 53728,
+  "input_size": 128,
+  "lut_size": 16,
+  "input_names": [
+    "source",
+    "reference"
+  ],
+  "output_name": "lut",
+  "output_shape": [
+    1,
+    4096,
+    3
+  ],
+  "lut_order": "red fastest, green, blue; interleaved RGB",
+  "color_space": "Display RGB [0,1]; not a camera-log or HDR transform",
+  "training_step": 3000,
+  "trained": true,
+  "supervision": "Synthetic color transforms on natural photographs; no teacher distillation",
+  "bytes": 482570,
+  "sha256": "621442f4a39fa3f40fb21be426b3ab66b2402b2a956e556b8f4ee21931d17025",
+  "onnx_opset": 17,
+  "onnx_parity_max_abs_error": 2.076849341392517e-07,
+  "onnx_operators": [
+    "Add",
+    "Clip",
+    "Concat",
+    "Constant",
+    "Conv",
+    "Flatten",
+    "GlobalAveragePool",
+    "MatMul",
+    "Mul",
+    "ReduceMean",
+    "Relu",
+    "Reshape",
+    "Sub",
+    "Transpose"
+  ],
+  "report": {
+    "training": {
+      "images": "data/bsds300/BSDS300/images",
+      "output": "runs/compact-v1",
+      "steps": 3000,
+      "batch_size": 16,
+      "device": "auto",
+      "seed": 42,
+      "resume": null,
+      "device_used": "mps",
+      "parameters": 53728,
+      "training_images": 180,
+      "validation_images": 20,
+      "supervision": "Synthetic color transforms on natural photographs; no teacher distillation"
+    },
+    "selected_step": 3000,
+    "validation": {
+      "lut_mse": 0.0024000326617776104,
+      "image_mse": 0.0008231295893589655,
+      "image_psnr_db": 30.845317862785386,
+      "identity_image_mse": 0.006256016766807686,
+      "identity_psnr_db": 22.037020959900403,
+      "mse_reduction_vs_identity": 0.8684259297823156
+    },
+    "test": {
+      "lut_mse": 0.0022325359471142294,
+      "image_mse": 0.0007301958894822746,
+      "image_psnr_db": 31.36560616168804,
+      "identity_image_mse": 0.00775496494024992,
+      "identity_psnr_db": 21.104201612662905,
+      "mse_reduction_vs_identity": 0.9058414970140739
+    },
+    "test_examples": 200,
+    "test_protocol": "Synthetic grades; different crop of the same held-out photograph",
+    "limitations": [
+      "Not the original diffusion model",
+      "No paper-quality or cross-scene transfer claim",
+      "BSDS300 data is for non-commercial research/education"
+    ],
+    "elapsed_seconds": 174.5,
+    "metric_resolution": [
+      32,
+      32
+    ],
+    "available_test_photographs": 100
+  },
+  "dataset_provenance": {
+    "url": "https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/bsds/BSDS300-images.tgz",
+    "sha256": "a5f7d0e49fe135c75518a3543ced24470156fd69305ae77845dff2a5138652b4",
+    "terms": "https://www2.eecs.berkeley.edu/Research/Projects/CS/vision/bsds/",
+    "usage": "Non-commercial research and educational purposes"
+  }
+}

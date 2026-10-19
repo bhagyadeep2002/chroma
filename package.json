@@ -1,0 +1,21 @@
+{
+  "name": "video-lut-generator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-runtime.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/copy-runtime.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/web.test.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.23.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1",
+    "vite": "7.1.12"
+  }
+}

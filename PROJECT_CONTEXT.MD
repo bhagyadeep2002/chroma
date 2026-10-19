@@ -1,25 +1,57 @@
 # Project context
 
-## Purpose
+## Purpose and decision
 
-Build a web interface recreating reference-based video color grading from Shin et al., “Video Color Grading via Look-Up Table Generation” (ICCV 2025). The first requested step is an assessment of whether inference and video processing can run entirely in the client browser.
+Build a reference-guided video LUT generator with browser inference, inspired by
+Shin et al., “Video Color Grading via Look-Up Table Generation” (ICCV 2025).
+The user chose a compact model trained locally, then exported for WebGPU, after
+reviewing the original diffusion architecture's resource requirements. This
+implementation replaces the original model; no paper-quality equivalence is claimed.
 
-## Current state
+## Implementation
 
-- Git is initialized. The repository contains agent instructions and this context file; no application source exists yet.
-- No programming language, framework, build system, or test commands have been selected.
-- `AGENTS.md` contains the session instructions for maintaining this file and committing completed changes.
+- Python/PyTorch 2.8 training with MPS, CUDA or CPU; Python 3.12–3.13 dependencies
+  are defined in `pyproject.toml` and locked with uv.
+- `lutgen/model.py`: 53,728-parameter shared CNN and RGB-moment encoder, conditional
+  MLP, smooth polynomial decoder producing an explicit 16³ RGB LUT. Identical
+  source/reference tensors produce exactly the identity LUT.
+- `lutgen/data.py`, `train.py`, `export.py`: dataset preparation, synthetic grade
+  supervision, validation/checkpoints, final evaluation and ONNX export/parity.
+- Vite 7 / vanilla JavaScript interface in `web/`, with ONNX Runtime Web 1.23.2
+  WebGPU inference and explicit local WASM CPU fallback. WebGL 2 applies the LUT
+  to frames. No backend inference or media uploads.
+- Features: image/video source, reference image, manual source-frame selection,
+  before/after divider, strength, .cube, PNG and real-time video exports, export
+  cancellation, attributed sample pair, model information/report. Video export
+  uses native media capture including audio; browser/codec support varies.
+- `public/models/` contains the trained ONNX (482,570 bytes), metadata, model hash,
+  provenance and report. Runtime WASM assets are copied from npm dependencies by
+  `scripts/copy-runtime.mjs`; no inference CDN is required. Fonts are optional
+  Google Fonts with local fallbacks.
 
-## Reference implementation and feasibility
+## Training and measured state
 
-- Paper: https://arxiv.org/html/2508.00548v1 (author preprint; the supplied CVF PDF returned HTTP 403 during research).
-- Author code: https://github.com/seunghyuns98/VideoColorGrading; pretrained weight download is linked in its README. Weights have not been downloaded or evaluated.
-- The method selects matching source/reference key frames with CLIP, generates a 16×16×16 RGB LUT using GS-Extractor and L-Diffuser, then applies that LUT throughout the video. The paper specifies 25 DDIM denoising steps.
-- The released implementation uses Python/PyTorch, Stable Diffusion 1.5 components, CLIP, and custom reference attention. It is not a browser implementation.
-- Browser LUT rendering and supported video export are feasible with browser graphics and media APIs. Full model inference would require a browser-compatible model port and device benchmarks; runtime, memory requirements, and output parity are unverified.
+- Local run: 3,000 steps, batch 16, seed 42, MPS, 174.5 seconds including evaluation.
+- BSDS300: 180 training / 20 validation photographs from the official train split;
+  100 official test photographs reserved for final evaluation. Data permits
+  non-commercial research and education; this checkpoint is a research demo.
+- Supervision uses known exposure/contrast/saturation/balance/split-tone grades,
+  with related reference crops. No teacher distillation or professional film grades.
+- Final test: 200 sampled synthetic pairs, reconstruction on 32×32 thumbnails;
+  31.37 dB PSNR versus 21.10 dB unchanged, 90.58% MSE reduction. These results do
+  not measure artistic transfer across unrelated scenes or match the paper's protocol.
+- ONNX/PyTorch maximum absolute error: 2.07685e-7. WebGPU and CPU browser generation,
+  exports, audio, invalid inputs, replacement states and mobile layout were checked
+  in Chrome. Python/JS tests and validation records live in `tests/` and `docs/`.
+- Ignored local `data/` and `runs/compact-v1/` retain the downloaded corpus,
+  provenance, logs and resumable best/last checkpoints. Exported weights are tracked.
 
-## Decisions and unknowns
+## Running and limitations
 
-- Required interface: web. Target devices and acceptable generation latency: unknown.
-- Supported video formats, LUT formats, and processing approach: unknown.
-- Technology stack and architecture: undecided. No choice between fully browser-based inference and a GPU backend has been made.
+- `npm ci && npm run dev` serves the app at the printed loopback URL.
+- `uv sync --locked`, then `uv run python -m lutgen.data`, `lutgen.train`, and
+  `lutgen.export` prepare data, retrain and export. See `README.md` and `MODEL_CARD.md`.
+- Display RGB/SDR only; no log/HDR pipeline, CLIP/semantic matching, text prompting,
+  automatic scene cuts or evidence of paper-level mood/style transfer. Larger
+  licensed datasets and/or teacher supervision are future work.
+- No hosted deployment was requested or performed; the app builds to static `dist/`.
