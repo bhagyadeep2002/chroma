@@ -2,6 +2,19 @@
 
 Read this file at the start of every session and follow it throughout the work.
 
+## Engineering decisions
+
+- Ask the user to approve every architectural and engineering decision before
+  implementing it. Use prior explicit approvals for decisions the user has
+  already made. Record approved decisions in `PROJECT_CONTEXT.MD`.
+- Explain the tradeoffs of the user's proposed approach. If a more efficient
+  solution is available, present it alongside the proposal and explain what
+  each option gains and costs before asking for a decision.
+- The planned application uses FastAPI and targets Cloudflare's Free plan.
+  Model inference and LUT application must run on the user's device.
+- Give each database table its own `models/<model_name>.py` file. Put that
+  model's request and response schemas in `schemas/<model_name>.py`.
+
 ## Project context
 
 - Keep `PROJECT_CONTEXT.MD` as the concise, current record of the project's purpose, structure, technology choices, important decisions, and relevant implementation state.

@@ -8,6 +8,15 @@ The user chose a compact model trained locally, then exported for WebGPU, after
 reviewing the original diffusion architecture's resource requirements. This
 implementation replaces the original model; no paper-quality equivalence is claimed.
 
+## Next release
+
+The user wants a free FastAPI application on Cloudflare's Free plan. The
+intended flow selects a reference image and grades one or more source images
+on the user's device. Saving LUT templates in browser local storage is under
+consideration. The existing model requires both a source and a reference to
+generate a LUT. Batch semantics, the browser runtime package, and the
+deployment layout are pending user approval.
+
 ## Implementation
 
 - Python/PyTorch 2.8 training with MPS, CUDA or CPU; Python 3.12–3.13 dependencies
@@ -54,4 +63,4 @@ implementation replaces the original model; no paper-quality equivalence is clai
 - Display RGB/SDR only; no log/HDR pipeline, CLIP/semantic matching, text prompting,
   automatic scene cuts or evidence of paper-level mood/style transfer. Larger
   licensed datasets and/or teacher supervision are future work.
-- No hosted deployment was requested or performed; the app builds to static `dist/`.
+- The current app builds to static `dist/`. Hosted deployment is pending.
