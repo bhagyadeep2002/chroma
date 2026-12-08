@@ -1,13 +1,13 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import './style.css';
-import { cubeText, formatTime, identityLut, imageTensor } from './lut.js';
+import { cubeText, formatTime, identityLut, imageTensor, validateLut } from './lut.js';
 import { LutRenderer } from './renderer.js';
 
 const $ = id => document.getElementById(id);
 const video = $('source-video');
 let session, metadata, source, reference, renderer, currentLut;
 let sourceUrl, referenceUrl, isVideo = false, busy = false, exportBusy = false;
-let revision = 0, sourceRevision = 0, referenceRevision = 0;
+let imageFiles = [], imageLuts = [];
 let cancelExport;
 
 for (const label of document.querySelectorAll('label[for$="input"]')) {
@@ -23,21 +23,28 @@ function status(message, error = false) {
 }
 
 function updateControls() {
-  $('generate').disabled = !session || !source || !reference || busy || exportBusy;
+  const locked = busy || exportBusy;
+  const needsAnchor = imageFiles.length > 1 && $('shared-lut').checked && !$('lut-source').value;
+  $('generate').disabled = !session || !source || !reference || locked || needsAnchor;
+  $('preview-image').disabled = $('shared-lut').disabled = $('lut-source').disabled = locked;
   $('strength').disabled = !currentLut || exportBusy;
   $('download-lut').disabled = !currentLut || busy || exportBusy;
   $('download-media').disabled = !currentLut || busy || exportBusy;
   $('source-input').disabled = $('reference-input').disabled = busy || exportBusy;
   $('demo').disabled = !session || busy || exportBusy;
   $('play').disabled = $('seek').disabled = !isVideo || exportBusy;
-  $('cancel-export').hidden = !exportBusy;
+  $('cancel-export').hidden = !exportBusy || !isVideo;
 }
 
 function invalidateLook() {
-  revision++;
-  currentLut = undefined;
-  if (renderer) renderer.setLut(identityLut());
-  for (const element of document.querySelectorAll('.viewer-label, #split-line, #comparison')) element.hidden = true;
+  imageLuts = [];
+  displayLook(undefined);
+}
+
+function displayLook(lut) {
+  currentLut = lut;
+  if (renderer) renderer.setLut(lut || identityLut());
+  for (const element of document.querySelectorAll('.viewer-label, #split-line, #comparison')) element.hidden = !lut;
   updateControls(); draw();
 }
 
@@ -105,55 +112,128 @@ async function initialize() {
   updateControls();
 }
 
+function releaseSourceFiles() {
+  for (const entry of imageFiles) URL.revokeObjectURL(entry.url);
+  if (sourceUrl) {
+    URL.revokeObjectURL(sourceUrl);
+    sourceUrl = undefined;
+    video.removeAttribute('src');
+    video.load();
+  }
+}
+
+function showSource(media, name, nextIsVideo = false) {
+  source = media;
+  isVideo = nextIsVideo;
+  $('source-name').textContent = name;
+  $('viewer-format').textContent = `${media.videoWidth || media.naturalWidth} × ${media.videoHeight || media.naturalHeight}`;
+  $('empty-preview').hidden = true;
+  $('download-media').innerHTML = `${isVideo ? 'Export video' : 'Save image'} <span>↓</span>`;
+  $('duration').textContent = isVideo ? formatTime(video.duration) : '—';
+  $('time').textContent = '00:00'; $('seek').value = 0; $('play').textContent = '▶';
+}
+
+function configureBatch(files) {
+  imageFiles = files;
+  const multi = files.length > 1;
+  $('batch-preview').hidden = $('batch-options').hidden = !multi;
+  $('batch-anchor').hidden = true;
+  $('shared-lut').checked = false;
+  $('preview-image').replaceChildren();
+  $('lut-source').replaceChildren(new Option('Choose an image', ''));
+  files.forEach((file, index) => {
+    const name = `${index + 1}. ${file.name}`;
+    $('preview-image').add(new Option(name, String(index)));
+    $('lut-source').add(new Option(name, String(index)));
+  });
+}
+
+$('preview-image').addEventListener('change', () => {
+  const index = Number($('preview-image').value);
+  const { image, name } = imageFiles[index];
+  showSource(image, name);
+  displayLook(imageLuts[index]);
+});
+
+function updateBatchMode() {
+  const shared = $('shared-lut').checked;
+  $('batch-anchor').hidden = !shared;
+  invalidateLook();
+  if (shared && !$('lut-source').value) {
+    status('Choose the image that will generate the shared LUT.');
+  } else {
+    status(reference ? 'Ready to generate looks.' : 'Choose a reference image.');
+  }
+}
+
+$('shared-lut').addEventListener('change', updateBatchMode);
+$('lut-source').addEventListener('change', updateBatchMode);
+
 $('source-input').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  const version = ++sourceRevision;
-  const url = URL.createObjectURL(file);
-  video.pause();
-  source = undefined; isVideo = false; invalidateLook();
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  if (!files.length || busy || exportBusy) return;
+  const nextIsVideo = files.some(file => file.type.startsWith('video/'));
+  if (nextIsVideo && files.length > 1) {
+    status('Choose one video or a batch of images.', true);
+    return;
+  }
   busy = true; updateControls();
+  const loaded = [];
   try {
-    const nextIsVideo = file.type.startsWith('video/');
-    let next;
     if (nextIsVideo) {
-      video.src = url;
+      video.pause();
+      releaseSourceFiles();
+      configureBatch([]);
+      source = undefined; isVideo = false; invalidateLook();
+      sourceUrl = URL.createObjectURL(files[0]);
       await new Promise((resolve, reject) => {
         video.onloadeddata = resolve;
         video.onerror = () => reject(new Error('This browser cannot decode that video. Try an H.264 MP4 or WebM.'));
+        video.src = sourceUrl;
       });
-      // MediaRecorder WebM files often omit duration metadata. Seeking past
-      // the end lets the browser discover it without uploading or re-encoding.
+      // MediaRecorder WebM files often omit duration metadata.
       if (video.duration === Infinity) { await seekVideo(1e10); await seekVideo(0); }
       if (!Number.isFinite(video.duration) || !video.duration) throw new Error('The video has no readable duration.');
-      next = video;
+      showSource(video, files[0].name, true);
     } else {
-      next = new Image(); next.src = url; await next.decode();
+      for (const file of files) {
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+        loaded.push({ image, url, name: file.name });
+        image.src = url;
+        try { await image.decode(); }
+        catch { throw new Error(`Could not open ${file.name}. Try JPG, PNG, or WebP.`); }
+      }
+      video.pause();
+      releaseSourceFiles();
+      configureBatch(loaded);
+      showSource(loaded[0].image, loaded[0].name);
     }
-    if (version !== sourceRevision) { URL.revokeObjectURL(url); return; }
-    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-    sourceUrl = url; source = next; isVideo = nextIsVideo;
     invalidateLook();
-    $('empty-preview').hidden = true;
-    $('source-name').textContent = file.name;
-    $('viewer-format').textContent = `${next.videoWidth || next.naturalWidth} × ${next.videoHeight || next.naturalHeight}`;
-    $('download-media').innerHTML = `${isVideo ? 'Export video' : 'Save image'} <span>↓</span>`;
-    $('duration').textContent = isVideo ? formatTime(video.duration) : '—';
-    $('time').textContent = '00:00'; $('seek').value = 0; $('play').textContent = '▶';
-    status(reference ? 'Ready. Generate a look from this frame and your reference.' : 'Choose a reference image to set the mood.');
-    updateControls(); draw();
-  } catch (error) { URL.revokeObjectURL(url); $('empty-preview').hidden = false; status(error.message, true); }
-  finally { busy = false; updateControls(); }
-  event.target.value = '';
+    status(reference ? 'Ready to generate looks from your reference.' : 'Choose a reference image.');
+  } catch (error) {
+    for (const entry of loaded) URL.revokeObjectURL(entry.url);
+    if (!source) {
+      releaseSourceFiles();
+      $('empty-preview').hidden = false;
+      $('source-name').textContent = 'No source selected';
+      $('viewer-format').textContent = 'NO MEDIA';
+    }
+    status(error.message, true);
+  } finally {
+    busy = false; updateControls();
+  }
 });
 
 $('reference-input').addEventListener('change', async event => {
-  const file = event.target.files[0]; if (!file) return;
-  const version = ++referenceRevision, url = URL.createObjectURL(file);
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || busy || exportBusy) return;
+  const url = URL.createObjectURL(file);
   busy = true; updateControls();
   try {
     const next = new Image(); next.src = url; await next.decode();
-    if (version !== referenceRevision) { URL.revokeObjectURL(url); return; }
     if (referenceUrl) URL.revokeObjectURL(referenceUrl);
     referenceUrl = url; reference = next;
     $('reference-preview').src = url; $('reference-preview').hidden = false;
@@ -162,55 +242,79 @@ $('reference-input').addEventListener('change', async event => {
     status(source ? 'Ready. Generate your reference-guided look.' : 'Choose a video or image to receive this look.');
   } catch { URL.revokeObjectURL(url); status('That image could not be opened. Try JPG, PNG, or WebP.', true); }
   finally { busy = false; updateControls(); }
-  event.target.value = '';
 });
 
 $('demo').addEventListener('click', async () => {
-  if (!session || busy) return;
+  if (!session || busy || exportBusy) return;
   busy = true; updateControls(); video.pause();
   try {
     const images = await Promise.all(['/demo/source.jpg', '/demo/reference.jpg'].map(async path => {
       const image = new Image(); image.src = path; await image.decode(); return image;
     }));
-    [source, reference] = images; isVideo = false;
+    releaseSourceFiles();
+    if (referenceUrl) URL.revokeObjectURL(referenceUrl);
+    referenceUrl = undefined;
+    configureBatch([]);
+    showSource(images[0], 'BSDS300 sample · non-commercial research');
+    reference = images[1];
     invalidateLook();
-    $('empty-preview').hidden = true;
     $('reference-preview').src = '/demo/reference.jpg'; $('reference-preview').hidden = false;
     $('reference-empty').hidden = true;
     $('reference-name').textContent = 'BSDS300 sample · warm reference grade';
-    $('source-name').textContent = 'BSDS300 sample · non-commercial research';
-    $('viewer-format').textContent = `${source.naturalWidth} × ${source.naturalHeight}`;
-    $('download-media').innerHTML = 'Save image <span>↓</span>';
-    $('duration').textContent = '—'; $('time').textContent = '00:00'; $('seek').value = 0;
     status('Sample loaded. Generate a look to run the model on this pair.');
-    draw();
   } catch (error) { status(error.message, true); }
   finally { busy = false; updateControls(); }
 });
 
-$('generate').addEventListener('click', async () => {
-  if (!session || !source || !reference || busy) return;
-  busy = true; updateControls();
-  const version = revision, started = performance.now();
-  let inputs, output;
+async function inferLut(media, referenceTensor) {
+  const sourceTensor = new ort.Tensor('float32', imageTensor(media), [1, 3, 128, 128]);
+  let output;
   try {
-    status('Comparing your frame with the reference…');
-    await new Promise(resolve => requestAnimationFrame(resolve));
-    inputs = {
-      source: new ort.Tensor('float32', imageTensor(source), [1, 3, 128, 128]),
-      reference: new ort.Tensor('float32', imageTensor(reference), [1, 3, 128, 128]),
-    };
-    output = await session.run(inputs);
-    if (version !== revision) return;
-    currentLut = Float32Array.from(output.lut.data);
-    renderer.setLut(currentLut);
-    for (const element of document.querySelectorAll('.viewer-label, #split-line, #comparison')) element.hidden = false;
-    status(`Look generated in ${Math.round(performance.now() - started)} ms. Drag the preview to compare.`);
-    draw();
-  } catch (error) { status(`Could not generate a look: ${error.message}`, true); }
-  finally {
-    Object.values(inputs || {}).forEach(value => value.dispose());
+    output = await session.run({ source: sourceTensor, reference: referenceTensor });
+    const lut = Float32Array.from(output.lut.data);
+    validateLut(lut);
+    return lut;
+  } finally {
+    sourceTensor.dispose();
     Object.values(output || {}).forEach(value => value.dispose());
+  }
+}
+
+$('generate').addEventListener('click', async () => {
+  if ($('generate').disabled) return;
+  busy = true; updateControls();
+  const started = performance.now();
+  const shared = imageFiles.length > 1 && $('shared-lut').checked;
+  let referenceTensor;
+  try {
+    status('Comparing your source with the reference…');
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    referenceTensor = new ort.Tensor('float32', imageTensor(reference), [1, 3, 128, 128]);
+    if (shared) {
+      const anchor = imageFiles[Number($('lut-source').value)];
+      const lut = await inferLut(anchor.image, referenceTensor);
+      imageLuts = imageFiles.map(() => lut);
+      displayLook(lut);
+    } else if (imageFiles.length > 1) {
+      const results = [];
+      for (const [index, entry] of imageFiles.entries()) {
+        status(`Generating look ${index + 1} of ${imageFiles.length}…`);
+        results.push(await inferLut(entry.image, referenceTensor));
+      }
+      imageLuts = results;
+      displayLook(results[Number($('preview-image').value)]);
+    } else {
+      displayLook(await inferLut(source, referenceTensor));
+    }
+    const elapsed = Math.round(performance.now() - started);
+    const result = imageFiles.length > 1
+      ? shared ? `One LUT is ready for all ${imageFiles.length} images.` : `Generated ${imageFiles.length} LUTs in ${elapsed} ms.`
+      : `Look generated in ${elapsed} ms. Drag the preview to compare.`;
+    status(result);
+  } catch (error) {
+    status(`Could not generate a look: ${error.message}`, true);
+  } finally {
+    referenceTensor?.dispose();
     busy = false; updateControls();
   }
 });
@@ -233,15 +337,35 @@ $('seek').addEventListener('input', () => { if (isVideo && !exportBusy) video.cu
 function animate() { if (isVideo && !video.paused && !video.seeking) draw(exportBusy); requestAnimationFrame(animate); }
 requestAnimationFrame(animate);
 
+function batchExportName() {
+  if (imageFiles.length < 2) return '';
+  const index = Number($('preview-image').value);
+  return `${index + 1}-${imageFiles[index].name.replace(/\.[^.]+$/, '')}`;
+}
+
 $('download-lut').addEventListener('click', () => {
-  if (currentLut) download(new Blob([cubeText(currentLut, Number($('strength').value) / 100)], { type: 'text/plain' }), 'chroma-look.cube');
+  if (!currentLut) return;
+  const name = batchExportName();
+  const filename = !name ? 'chroma-look.cube' : $('shared-lut').checked ? 'chroma-batch.cube' : `${name}-look.cube`;
+  const table = cubeText(currentLut, Number($('strength').value) / 100);
+  download(new Blob([table], { type: 'text/plain' }), filename);
 });
 
 $('download-media').addEventListener('click', async () => {
   if (!currentLut || exportBusy) return;
   if (!isVideo) {
-    draw(true, 4096);
-    $('preview').toBlob(blob => { if (blob) download(blob, 'chroma-graded.png'); draw(); }, 'image/png');
+    exportBusy = true; updateControls();
+    try {
+      draw(true, 4096);
+      const blob = await new Promise(resolve => $('preview').toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Could not encode the image as PNG.');
+      const filename = batchExportName();
+      download(blob, filename ? `${filename}-graded.png` : 'chroma-graded.png');
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      exportBusy = false; updateControls(); draw();
+    }
     return;
   }
   if (!window.MediaRecorder || !$('preview').captureStream || !video.captureStream) {
