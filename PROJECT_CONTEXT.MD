@@ -46,6 +46,8 @@ third-party license notices.
   before/after divider, strength, .cube, PNG and real-time video exports, export
   cancellation, attributed sample pair, model information/report. Video export
   uses native media capture including audio; browser/codec support varies.
+  Local video loading waits for a decoded frame across multiple readiness
+  events and reports a timeout or codec error when a frame cannot be opened.
 - `public/models/` contains the trained ONNX (482,570 bytes), metadata, model hash,
   provenance and report. Runtime WASM assets are copied from npm dependencies by
   `scripts/copy-runtime.mjs`; no inference CDN is required. Fonts are optional

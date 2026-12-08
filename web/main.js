@@ -82,6 +82,43 @@ function seekVideo(time) {
   });
 }
 
+function loadVideoFrame(url) {
+  return new Promise((resolve, reject) => {
+    const readyEvents = ['loadeddata', 'canplay', 'playing'];
+    const finish = error => {
+      clearTimeout(prime);
+      clearTimeout(deadline);
+      for (const event of readyEvents) video.removeEventListener(event, checkFrame);
+      video.removeEventListener('error', onError);
+      video.pause();
+      if (error) reject(error);
+      else resolve();
+    };
+    const checkFrame = () => {
+      if (video.readyState < video.HAVE_CURRENT_DATA) return;
+      if (!video.videoWidth || !video.videoHeight) {
+        finish(new Error('This file does not have a readable video track.'));
+      } else {
+        finish();
+      }
+    };
+    const onError = () => finish(new Error('Could not decode this video. Try an H.264 MP4 or VP9 WebM.'));
+    // Some browsers defer decoding a paused video until playback is requested.
+    const prime = setTimeout(() => {
+      if (video.readyState >= video.HAVE_CURRENT_DATA) checkFrame();
+      else video.play().catch(() => {});
+    }, 750);
+    const deadline = setTimeout(() => {
+      if (video.readyState >= video.HAVE_CURRENT_DATA) checkFrame();
+      else finish(new Error('Timed out waiting for the first video frame. Try an H.264 MP4 or VP9 WebM.'));
+    }, 15000);
+    for (const event of readyEvents) video.addEventListener(event, checkFrame);
+    video.addEventListener('error', onError);
+    video.src = url;
+    video.load();
+  });
+}
+
 async function initialize() {
   try {
     renderer = new LutRenderer($('preview'));
@@ -188,7 +225,9 @@ $('source-input').addEventListener('change', async event => {
   const files = Array.from(event.target.files);
   event.target.value = '';
   if (!files.length || busy || exportBusy) return;
-  const nextIsVideo = files.some(file => file.type.startsWith('video/'));
+  const nextIsVideo = files.some(file =>
+    file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|ogv|mkv)$/i.test(file.name)
+  );
   if (nextIsVideo && files.length > 1) {
     status('Choose one video or a batch of images.', true);
     return;
@@ -201,12 +240,9 @@ $('source-input').addEventListener('change', async event => {
       releaseSourceFiles();
       configureBatch([]);
       source = undefined; isVideo = false; invalidateLook();
+      status(`Opening ${files[0].name}…`);
       sourceUrl = URL.createObjectURL(files[0]);
-      await new Promise((resolve, reject) => {
-        video.onloadeddata = resolve;
-        video.onerror = () => reject(new Error('This browser cannot decode that video. Try an H.264 MP4 or WebM.'));
-        video.src = sourceUrl;
-      });
+      await loadVideoFrame(sourceUrl);
       // MediaRecorder WebM files often omit duration metadata.
       if (video.duration === Infinity) { await seekVideo(1e10); await seekVideo(0); }
       if (!Number.isFinite(video.duration) || !video.duration) throw new Error('The video has no readable duration.');
