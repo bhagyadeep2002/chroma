@@ -26,8 +26,9 @@ DNG source photos are developed on device with LibRaw WASM 1.6.0. The app
 loads the decoder on demand and runs RAW development in a browser worker,
 using the camera white balance and full image dimensions to produce 8-bit
 sRGB. A failed decode reports an error. The embedded preview is not used
-for grading. PNG export caps the longest edge at 4096 pixels. DNG input has
-been verified locally and is pending a hosted release.
+for grading. PNG export caps the longest edge at 4096 pixels. DNG input is
+live on Cloudflare Workers. The About panel links the decoder source and
+third-party license notices.
 
 ## Implementation
 
