@@ -14,8 +14,10 @@ The user wants a free FastAPI application on Cloudflare's Free plan. The
 intended flow selects a reference image and grades one or more source images
 on the user's device. Saving LUT templates in browser local storage is under
 consideration. The existing model requires both a source and a reference to
-generate a LUT. Batch semantics, the browser runtime package, and the
-deployment layout are pending user approval.
+generate a LUT. A checkbox will let users choose between generating a LUT for
+each source and generating one LUT from a representative source for the whole
+batch. The browser runtime package and deployment layout are pending user
+approval.
 
 ## Implementation
 
