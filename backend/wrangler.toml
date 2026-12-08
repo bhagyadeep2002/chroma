@@ -1,0 +1,8 @@
+name = "chroma-lut"
+main = "src/worker.py"
+compatibility_date = "2026-12-08"
+compatibility_flags = ["python_workers"]
+
+[assets]
+directory = "../dist"
+run_worker_first = ["/api", "/api/*"]

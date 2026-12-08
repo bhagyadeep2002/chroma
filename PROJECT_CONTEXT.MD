@@ -8,17 +8,19 @@ The user chose a compact model trained locally, then exported for WebGPU, after
 reviewing the original diffusion architecture's resource requirements. This
 implementation replaces the original model; no paper-quality equivalence is claimed.
 
-## Next release
+## Application
 
-The user wants a free FastAPI application on Cloudflare's Free plan. The
-intended flow selects a reference image and grades one or more source images
-on the user's device. Saving LUT templates in browser local storage is under
-consideration. The existing model requires both a source and a reference to
-generate a LUT. The implemented **Use one LUT for all images** checkbox controls
-batch grading. When checked, the user picks a source image to generate the LUT for
-the whole batch. When unchecked, each source gets its own LUT. Users can select
-any image to preview its grade and save its PNG or LUT. The browser runtime
-package and deployment layout are pending user approval.
+Chroma is intended as a free FastAPI application on Cloudflare's Free plan.
+The browser compares a source and a reference image to generate a LUT.
+The **Use one LUT for all images** checkbox selects between generating one
+LUT from a chosen source and generating a LUT for every source. Users can
+preview any image and export its PNG or LUT. Saved presets store the LUT and
+intensity in browser local storage and can grade a new batch without a reference.
+
+`backend/` contains the FastAPI application and Python Worker deployment.
+Cloudflare routes `/api/*` to FastAPI and serves the Vite output, model, and
+WASM directly from static assets. There is no database or media upload API.
+The Worker uses a separate Python environment from model training.
 
 ## Implementation
 
@@ -66,4 +68,6 @@ package and deployment layout are pending user approval.
 - Display RGB/SDR only; no log/HDR pipeline, CLIP/semantic matching, text prompting,
   automatic scene cuts or evidence of paper-level mood/style transfer. Larger
   licensed datasets and/or teacher supervision are future work.
-- The current app builds to static `dist/`. Hosted deployment is pending.
+- `npm run build` produces the static `dist/` assets. Run `uv run --locked
+  pywrangler dev` from `backend/` to serve the full application locally.
+  Hosted deployment is pending release scope and Cloudflare account access.

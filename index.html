@@ -36,7 +36,24 @@
             <label for="lut-source">Image to generate the LUT from</label>
             <select id="lut-source"></select>
           </div>
-        </div><button id="generate" class="generate-button" disabled>Generate look <span>✧</span></button><p id="status" class="status" role="status" aria-live="polite">Loading the trained color model…</p><div class="strength-header"><label for="strength">Look intensity</label><output id="strength-value">100%</output></div><input id="strength" type="range" min="0" max="100" value="100" disabled /><div class="range-labels"><span>Original</span><span>Full look</span></div><div class="export-actions"><button id="download-lut" class="secondary-button" disabled>Export .cube <span>↓</span></button><button id="download-media" class="secondary-button" disabled>Save image <span>↓</span></button></div><button id="cancel-export" class="secondary-button cancel-export" hidden>Cancel export</button></section>
+        </div><button id="generate" class="generate-button" disabled>Generate look <span>✧</span></button><p id="status" class="status" role="status" aria-live="polite">Loading the trained color model…</p><div class="strength-header"><label for="strength">Look intensity</label><output id="strength-value">100%</output></div><input id="strength" type="range" min="0" max="100" value="100" disabled /><div class="range-labels"><span>Original</span><span>Full look</span></div><div class="export-actions"><button id="download-lut" class="secondary-button" disabled>Export .cube <span>↓</span></button><button id="download-media" class="secondary-button" disabled>Save image <span>↓</span></button></div><button id="cancel-export" class="secondary-button cancel-export" hidden>Cancel export</button>
+          <details class="presets" id="presets">
+            <summary>Saved LUT presets</summary>
+            <form id="preset-form" class="batch-field">
+              <label for="preset-name">Preset name</label>
+              <input id="preset-name" type="text" maxlength="60" required />
+              <button id="save-preset" class="secondary-button" disabled>Save current LUT</button>
+            </form>
+            <div class="batch-field">
+              <label for="saved-preset">Saved preset</label>
+              <select id="saved-preset"><option value="">No saved presets</option></select>
+            </div>
+            <div class="export-actions">
+              <button id="apply-preset" class="secondary-button" disabled>Apply preset</button>
+              <button id="delete-preset" class="secondary-button" disabled>Delete preset</button>
+            </div>
+          </details>
+        </section>
         <div class="local-note"><span>◈</span><p>A small model. All yours.<br/><small id="model-note">Trained locally · runs in your browser</small></p></div>
       </aside>
     </div>

@@ -19,3 +19,14 @@
   background: #fff;
   font: inherit;
 }
+
+.presets { margin-top: 14px; }
+.presets summary { cursor: pointer; font-size: 12px; }
+.presets .batch-field, .presets .export-actions { margin-top: 9px; }
+.presets input[type="text"] {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}

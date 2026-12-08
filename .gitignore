@@ -8,3 +8,7 @@ runs/
 .DS_Store
 *.log
 public/runtime/
+backend/.venv-workers/
+backend/.wrangler/
+backend/python_modules/
+backend/.dev.vars*

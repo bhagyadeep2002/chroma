@@ -10,6 +10,19 @@ workflow of [Shin et al., ICCV 2025](https://arxiv.org/abs/2508.00548).
 It replaces their diffusion architecture; it is not a reproduction of their
 trained model. See [MODEL_CARD.md](MODEL_CARD.md) for scope and measured results.
 
+## Batch grading and presets
+
+Select multiple source photos and one reference. Chroma generates a LUT per
+photo by default. Turn on **Use one LUT for all images** and select a source
+photo to generate a shared LUT. Choose any photo to preview its result and
+export its PNG or .cube.
+
+Open **Saved LUT presets** to save the current LUT and intensity under a name.
+To reuse it, select the new source files and apply the preset. A preset applies
+the same transform to every image in the batch without a reference image.
+Presets stay in that browser and site origin. Export a .cube to keep a portable
+copy.
+
 ## Run the web interface
 
 Requires Node.js 20.19+ or 22.12+; Chrome or Edge with WebGPU is the primary target.
@@ -49,7 +62,29 @@ npm run preview
 ```
 
 Deploy `dist/` on any static host at the origin root. WebGPU needs HTTPS or a
-trusted loopback origin. Python is needed only to retrain/export the model.
+trusted loopback origin. The static frontend can run on its own.
+
+## FastAPI and Cloudflare Workers
+
+The Python Worker serves FastAPI at `/api/*`, including `/api/health` and
+`/api/docs`. Cloudflare serves the frontend, ONNX model, and WASM runtime as
+static assets. The browser processes photos and stores presets locally.
+
+With Python 3.14, uv, and Node.js 22.12 or newer, build and run the full
+Worker locally:
+
+```sh
+npm ci
+npm run build
+cd backend
+uv run --locked pywrangler dev
+```
+
+Open the printed URL and append `/api/health` to check the API. From
+`backend/`, run `uv run --locked pywrangler deploy --dry-run` to check the
+deployment bundle. Once the Cloudflare account and release scope are confirmed,
+run `uv run --locked pywrangler deploy` from the same directory. Keep generated
+WASM assets below Cloudflare's 25 MiB individual file limit.
 
 ## Train locally
 

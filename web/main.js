@@ -2,6 +2,7 @@ import * as ort from 'onnxruntime-web/webgpu';
 import './style.css';
 import { cubeText, formatTime, identityLut, imageTensor, validateLut } from './lut.js';
 import { LutRenderer } from './renderer.js';
+import { presetNames, readPreset, removePreset, savePreset } from './presets.js';
 
 const $ = id => document.getElementById(id);
 const video = $('source-video');
@@ -34,6 +35,11 @@ function updateControls() {
   $('demo').disabled = !session || busy || exportBusy;
   $('play').disabled = $('seek').disabled = !isVideo || exportBusy;
   $('cancel-export').hidden = !exportBusy || !isVideo;
+  const hasPreset = Boolean($('saved-preset').value);
+  $('preset-name').disabled = $('save-preset').disabled = !currentLut || locked;
+  $('saved-preset').disabled = locked || $('saved-preset').options.length < 2;
+  $('apply-preset').disabled = !hasPreset || !source || !renderer || locked;
+  $('delete-preset').disabled = !hasPreset || locked;
 }
 
 function invalidateLook() {
@@ -319,7 +325,69 @@ $('generate').addEventListener('click', async () => {
   }
 });
 
-$('strength').addEventListener('input', () => { $('strength-value').textContent = `${$('strength').value}%`; draw(); });
+function showStrength() {
+  $('strength-value').textContent = `${$('strength').value}%`;
+}
+
+function refreshPresets(selection = $('saved-preset').value) {
+  const select = $('saved-preset');
+  let names;
+  try { names = presetNames(); }
+  catch { names = []; }
+  select.replaceChildren(new Option(names.length ? 'Choose a preset' : 'No saved presets', ''));
+  for (const name of names) select.add(new Option(name, name));
+  if (names.includes(selection)) select.value = selection;
+  updateControls();
+}
+
+$('preset-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if ($('save-preset').disabled) return;
+  const name = $('preset-name').value.trim();
+  if (!name) {
+    status('Enter a preset name.', true);
+    return;
+  }
+  try {
+    savePreset(name, currentLut, Number($('strength').value));
+    $('preset-name').value = '';
+    refreshPresets(name);
+    status(`Saved “${name}” in this browser.`);
+  } catch (error) {
+    status(`Could not save preset. ${error.message}`, true);
+  }
+});
+
+$('saved-preset').addEventListener('change', updateControls);
+$('apply-preset').addEventListener('click', () => {
+  if ($('apply-preset').disabled) return;
+  const name = $('saved-preset').value;
+  try {
+    const { lut, strength } = readPreset(name);
+    $('strength').value = strength;
+    showStrength();
+    imageLuts = imageFiles.map(() => lut);
+    displayLook(lut);
+    status(imageFiles.length > 1 ? `Applied “${name}” to all ${imageFiles.length} images.` : `Applied “${name}”.`);
+  } catch (error) {
+    status(`Could not apply preset. ${error.message}`, true);
+  }
+});
+
+$('delete-preset').addEventListener('click', () => {
+  if ($('delete-preset').disabled) return;
+  const name = $('saved-preset').value;
+  try {
+    removePreset(name);
+    refreshPresets();
+    status(`Deleted “${name}”.`);
+  } catch (error) {
+    status(`Could not delete preset. ${error.message}`, true);
+  }
+});
+
+window.addEventListener('storage', () => refreshPresets());
+$('strength').addEventListener('input', () => { showStrength(); draw(); });
 $('comparison').addEventListener('input', () => { $('split-line').style.left = `${$('comparison').value}%`; draw(); });
 $('play').addEventListener('click', async () => {
   if (!isVideo) return;
@@ -422,4 +490,5 @@ $('about-toggle').addEventListener('click', event => {
   $('about-toggle').setAttribute('aria-expanded', String(!$('about').hidden));
 });
 
+refreshPresets();
 initialize();
