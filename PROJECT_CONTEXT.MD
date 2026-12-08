@@ -22,6 +22,11 @@ Cloudflare routes `/api/*` to FastAPI and serves the Vite output, model, and
 WASM directly from static assets. There is no database or media upload API.
 The Worker uses a separate Python environment from model training.
 
+The user prioritized opening DNG source photos directly on device. The current
+app relies on the browser image decoder, which rejected the user's DNG in
+Chrome. RAW development and decoder choice are pending. PNG export still caps
+the longest edge at 4096 pixels.
+
 ## Implementation
 
 - Python/PyTorch 2.8 training with MPS, CUDA or CPU; Python 3.12–3.13 dependencies
