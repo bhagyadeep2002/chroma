@@ -22,10 +22,12 @@ Cloudflare routes `/api/*` to FastAPI and serves the Vite output, model, and
 WASM directly from static assets. There is no database or media upload API.
 The Worker uses a separate Python environment from model training.
 
-The user prioritized opening DNG source photos directly on device. The current
-app relies on the browser image decoder, which rejected the user's DNG in
-Chrome. RAW development and decoder choice are pending. PNG export still caps
-the longest edge at 4096 pixels.
+DNG source photos are developed on device with LibRaw WASM 1.6.0. The app
+loads the decoder on demand and runs RAW development in a browser worker,
+using the camera white balance and full image dimensions to produce 8-bit
+sRGB. A failed decode reports an error. The embedded preview is not used
+for grading. PNG export caps the longest edge at 4096 pixels. DNG input has
+been verified locally and is pending a hosted release.
 
 ## Implementation
 

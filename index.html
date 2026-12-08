@@ -13,14 +13,14 @@
     <div class="intro"><div><p class="eyebrow">REFERENCE-GUIDED COLOR</p><h1>Find your film’s <em>feeling.</em></h1><p class="intro-copy">Bring a reference. Let a little neural network find the color in between.</p></div><div class="runtime-badge" id="runtime-badge">Preparing model…</div></div>
     <div class="workspace">
       <section class="preview-panel" aria-labelledby="preview-heading">
-        <div class="panel-top"><h2 id="preview-heading"><span class="step-number">01</span> Your canvas</h2><label class="text-button" for="source-input">Choose a clip or images <span>↗</span></label><input id="source-input" type="file" accept="video/*,image/*" multiple hidden /></div>
+        <div class="panel-top"><h2 id="preview-heading"><span class="step-number">01</span> Your canvas</h2><label class="text-button" for="source-input">Choose a clip or images <span>↗</span></label><input id="source-input" type="file" accept="video/*,image/*,.dng" multiple hidden /></div>
         <div id="batch-preview" class="batch-field" hidden>
           <label for="preview-image">Preview image</label>
           <select id="preview-image"></select>
         </div>
         <div class="viewer" id="viewer">
           <canvas id="preview" aria-label="Source and graded preview"></canvas>
-          <div class="empty-preview" id="empty-preview"><div class="aperture">◉</div><h3>A different light starts here.</h3><p>Choose one video or one or more photos to begin.</p><label class="primary-button" for="source-input">Open your footage <span>＋</span></label><button id="demo" class="demo-button" disabled>Or try a sample look ↗</button><small>MP4, WebM, JPG, PNG · processed locally</small></div>
+          <div class="empty-preview" id="empty-preview"><div class="aperture">◉</div><h3>A different light starts here.</h3><p>Choose one video or one or more photos to begin.</p><label class="primary-button" for="source-input">Open your footage <span>＋</span></label><button id="demo" class="demo-button" disabled>Or try a sample look ↗</button><small>MP4, WebM, JPG, PNG, DNG · processed locally</small></div>
           <div class="viewer-label original-label" hidden>ORIGINAL</div><div class="viewer-label graded-label" hidden>GRADED</div>
           <div class="split-line" id="split-line" hidden><span>↔</span></div>
           <input id="comparison" class="comparison" type="range" min="0" max="100" value="50" aria-label="Before and after split" hidden />

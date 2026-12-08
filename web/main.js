@@ -118,8 +118,15 @@ async function initialize() {
   updateControls();
 }
 
+function releaseImages(files) {
+  for (const { image, url } of files) {
+    if (url) URL.revokeObjectURL(url);
+    image?.close?.();
+  }
+}
+
 function releaseSourceFiles() {
-  for (const entry of imageFiles) URL.revokeObjectURL(entry.url);
+  releaseImages(imageFiles);
   if (sourceUrl) {
     URL.revokeObjectURL(sourceUrl);
     sourceUrl = undefined;
@@ -132,7 +139,9 @@ function showSource(media, name, nextIsVideo = false) {
   source = media;
   isVideo = nextIsVideo;
   $('source-name').textContent = name;
-  $('viewer-format').textContent = `${media.videoWidth || media.naturalWidth} × ${media.videoHeight || media.naturalHeight}`;
+  const width = media.videoWidth ?? media.naturalWidth ?? media.width;
+  const height = media.videoHeight ?? media.naturalHeight ?? media.height;
+  $('viewer-format').textContent = `${width} × ${height}`;
   $('empty-preview').hidden = true;
   $('download-media').innerHTML = `${isVideo ? 'Export video' : 'Save image'} <span>↓</span>`;
   $('duration').textContent = isVideo ? formatTime(video.duration) : '—';
@@ -204,6 +213,16 @@ $('source-input').addEventListener('change', async event => {
       showSource(video, files[0].name, true);
     } else {
       for (const file of files) {
+        if (/\.dng$/i.test(file.name) || file.type === 'image/x-adobe-dng') {
+          status(`Developing ${file.name}…`);
+          try {
+            const { decodeDng } = await import('./raw.js');
+            loaded.push({ image: await decodeDng(file), name: file.name });
+          } catch (error) {
+            throw new Error(`Could not develop ${file.name}. Try exporting it as an sRGB PNG or JPEG.`, { cause: error });
+          }
+          continue;
+        }
         const image = new Image();
         const url = URL.createObjectURL(file);
         loaded.push({ image, url, name: file.name });
@@ -219,7 +238,7 @@ $('source-input').addEventListener('change', async event => {
     invalidateLook();
     status(reference ? 'Ready to generate looks from your reference.' : 'Choose a reference image.');
   } catch (error) {
-    for (const entry of loaded) URL.revokeObjectURL(entry.url);
+    releaseImages(loaded);
     if (!source) {
       releaseSourceFiles();
       $('empty-preview').hidden = false;

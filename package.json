@@ -12,6 +12,7 @@
     "test": "node --test tests/web.test.mjs"
   },
   "dependencies": {
+    "libraw-wasm": "1.6.0",
     "onnxruntime-web": "1.23.2"
   },
   "devDependencies": {

@@ -37,6 +37,11 @@ sample look**, then **Generate look**, or choose your own source image/video
 and a reference image. For video, seek to a representative frame before
 generating. One LUT is reused for every frame.
 
+Chroma also accepts DNG source photos. It loads [LibRaw WASM](https://github.com/ybouane/LibRaw-Wasm/tree/32fd36a9883a10c1632bc20073f1ea88cc60487a)
+on demand and develops the sensor data in a browser worker using the camera
+white balance. Grading uses the resulting 8-bit sRGB image. If the decoder
+cannot open a particular DNG, develop it to sRGB PNG or JPEG in your RAW editor.
+
 - ONNX inference selects WebGPU and falls back to local WebAssembly CPU when
   WebGPU is unavailable. The active backend appears in the interface.
 - Drag the preview divider to compare. Intensity is included in both .cube and

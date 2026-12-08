@@ -25,7 +25,7 @@ vec3 grade(vec3 rgb) {
   return mix(mix(c00,c10,f.g),mix(c01,c11,f.g),f.b);
 }
 void main() {
-  vec4 original = texture(source,uv);
+  vec4 original = texture(source, vec2(uv.x, 1. - uv.y));
   color = vec4(uv.x < split ? original.rgb : mix(original.rgb,grade(original.rgb),strength),original.a);
 }`;
 
@@ -77,8 +77,8 @@ export class LutRenderer {
   }
 
   draw(media, { strength = 1, split = 0.5, maxSize = 1920 } = {}) {
-    const width = media.videoWidth || media.naturalWidth;
-    const height = media.videoHeight || media.naturalHeight;
+    const width = media.videoWidth ?? media.naturalWidth ?? media.width;
+    const height = media.videoHeight ?? media.naturalHeight ?? media.height;
     if (!width || !height) return;
     const ratio = Math.min(1, maxSize / Math.max(width, height));
     const outWidth = Math.round(width * ratio), outHeight = Math.round(height * ratio);
@@ -88,7 +88,8 @@ export class LutRenderer {
     const gl = this.gl;
     gl.useProgram(this.program); gl.viewport(0, 0, outWidth, outHeight);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.sourceTexture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    // Flip in the shader so ImageBitmap and HTML media have the same orientation.
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, media);
     gl.uniform1f(this.strengthUniform, strength); gl.uniform1f(this.splitUniform, split);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

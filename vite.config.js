@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 // copy in the JS bundle. The predev/prebuild script copies it into public/.
 export default defineConfig({
   resolve: { conditions: ['onnxruntime-web-use-extern-wasm', 'module', 'browser', 'development|production'] },
+  // Keep LibRaw's worker URL relative to the package in development.
+  optimizeDeps: { exclude: ['libraw-wasm'] },
   plugins: [{
     name: 'local-ort-runtime',
     configureServer(server) {
