@@ -70,4 +70,6 @@ The Worker uses a separate Python environment from model training.
   licensed datasets and/or teacher supervision are future work.
 - `npm run build` produces the static `dist/` assets. Run `uv run --locked
   pywrangler dev` from `backend/` to serve the full application locally.
-  Hosted deployment is pending release scope and Cloudflare account access.
+  The noncommercial research demo is deployed on Cloudflare Workers at
+  https://chroma-lut.pbhagyadeep.workers.dev. Wrangler OAuth needed
+  `workers_scripts:write` in addition to `workers:write` for deployment.
