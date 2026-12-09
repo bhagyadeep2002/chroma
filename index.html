@@ -22,8 +22,10 @@
           <canvas id="preview" aria-label="Source and graded preview"></canvas>
           <div class="empty-preview" id="empty-preview"><div class="aperture">◉</div><h3>A different light starts here.</h3><p>Choose one video or one or more photos to begin.</p><label class="primary-button" for="source-input">Open your footage <span>＋</span></label><button id="demo" class="demo-button" disabled>Or try a sample look ↗</button><small>MP4, WebM, JPG, PNG, DNG · processed locally</small></div>
           <div class="viewer-label original-label" hidden>ORIGINAL</div><div class="viewer-label graded-label" hidden>GRADED</div>
-          <div class="split-line" id="split-line" hidden><span>↔</span></div>
-          <input id="comparison" class="comparison" type="range" min="0" max="100" value="50" aria-label="Before and after split" hidden />
+          <div class="comparison-overlay" id="comparison-overlay" hidden>
+            <div class="split-line" id="split-line" aria-hidden="true"><span>↔</span></div>
+            <input id="comparison" class="comparison" type="range" min="0" max="100" value="50" aria-label="Before and after split" />
+          </div>
         </div>
         <div class="transport"><button id="play" class="icon-button" disabled aria-label="Play or pause video">▶</button><span class="time" id="time">00:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Video position" disabled /><span class="time" id="duration">00:00</span><span class="viewer-format" id="viewer-format">NO MEDIA</span></div>
         <div class="viewer-footnote"><span id="source-name">Your original, with every detail intact.</span><span>ONE LOOK · EVERY FRAME</span></div>

@@ -50,16 +50,22 @@ function invalidateLook() {
 function displayLook(lut) {
   currentLut = lut;
   if (renderer) renderer.setLut(lut || identityLut());
-  for (const element of document.querySelectorAll('.viewer-label, #split-line, #comparison')) element.hidden = !lut;
+  for (const element of document.querySelectorAll('.viewer-label, #comparison-overlay')) element.hidden = !lut;
   updateControls(); draw();
 }
 
 function draw(forceFullGrade = false, maxSize = 1920) {
-  if (source && renderer) renderer.draw(source, {
+  if (!source || !renderer) return;
+  const canvas = renderer.canvas;
+  const { width, height } = canvas;
+  renderer.draw(source, {
     strength: Number($('strength').value) / 100,
     split: forceFullGrade || exportBusy ? 0 : currentLut ? Number($('comparison').value) / 100 : 1,
     maxSize,
   });
+  if (canvas.width !== width || canvas.height !== height) {
+    $('comparison-overlay').style.setProperty('--preview-ratio', canvas.width / canvas.height);
+  }
 }
 
 function download(blob, filename) {

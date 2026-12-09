@@ -44,8 +44,9 @@ third-party license notices.
   to frames. No backend inference or media uploads.
 - Features: image/video source, reference image, manual source-frame selection,
   before/after divider, strength, .cube, PNG and real-time video exports, export
-  cancellation, attributed sample pair, model information/report. Video export
-  uses native media capture including audio; browser/codec support varies.
+  cancellation, attributed sample pair, model information/report. The comparison
+  slider follows the displayed image or video bounds when the preview has black bars.
+  Video export uses native media capture including audio; browser/codec support varies.
   Local video loading waits for a decoded frame across multiple readiness
   events and reports a timeout or codec error when a frame cannot be opened.
 - `public/models/` contains the trained ONNX (482,570 bytes), metadata, model hash,
