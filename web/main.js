@@ -1,5 +1,4 @@
 import * as ort from 'onnxruntime-web/webgpu';
-import './style.css';
 import { cubeText, formatTime, identityLut, imageTensor, validateLut } from './lut.js';
 import { LutRenderer } from './renderer.js';
 import { presetNames, readPreset, removePreset, savePreset } from './presets.js';

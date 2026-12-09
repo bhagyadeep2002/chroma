@@ -5,34 +5,98 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="description" content="Generate a color LUT from a reference image with a locally trained neural network, entirely in your browser." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    const themeKey = 'chroma.theme';
+    try {
+      const savedTheme = localStorage.getItem(themeKey);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch {
+      // The system theme is available even when browser storage is blocked.
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const theme = document.getElementById('theme');
+      const root = document.documentElement;
+      theme.value = root.dataset.theme || 'system';
+      theme.addEventListener('change', () => {
+        const selected = theme.value;
+        if (selected === 'system') delete root.dataset.theme;
+        else root.dataset.theme = selected;
+        try {
+          if (selected === 'system') localStorage.removeItem(themeKey);
+          else localStorage.setItem(themeKey, selected);
+        } catch {
+          // The selection still applies for the current page.
+        }
+      });
+    });
+  </script>
+  <link rel="stylesheet" href="/web/style.css" />
   <title>Chroma — Reference to look</title>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/" aria-label="Chroma home"><span class="brand-icon">◒</span> chroma<span class="brand-period">.</span></a><span class="topbar-note">A reference. A new perspective.</span><span class="privacy"><i></i> Files stay on your device</span></header>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Chroma home"><span class="brand-icon" aria-hidden="true"></span>Chroma</a>
+      <label class="theme-control" for="theme">
+        Theme
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
+  </header>
   <main>
-    <div class="intro"><div><p class="eyebrow">REFERENCE-GUIDED COLOR</p><h1>Find your film’s <em>feeling.</em></h1><p class="intro-copy">Bring a reference. Let a little neural network find the color in between.</p></div><div class="runtime-badge" id="runtime-badge">Preparing model…</div></div>
+    <div class="intro">
+      <div>
+        <h1>Color grading <em>studio</em></h1>
+        <p>Match your footage or photos to a reference image and export the look as a LUT.</p>
+      </div>
+      <div class="intro-meta">
+        <div class="runtime-badge" id="runtime-badge" role="status">Preparing model…</div>
+        <span class="privacy">Files stay on your device</span>
+      </div>
+    </div>
     <div class="workspace">
       <section class="preview-panel" aria-labelledby="preview-heading">
-        <div class="panel-top"><h2 id="preview-heading"><span class="step-number">01</span> Your canvas</h2><label class="text-button" for="source-input">Choose a clip or images <span>↗</span></label><input id="source-input" type="file" accept="video/*,image/*,.mp4,.m4v,.mov,.webm,.dng" multiple hidden /></div>
+        <div class="panel-top"><h2 id="preview-heading">Preview</h2><label class="text-button" for="source-input">Choose source</label><input id="source-input" type="file" accept="video/*,image/*,.mp4,.m4v,.mov,.webm,.dng" multiple hidden /></div>
         <div id="batch-preview" class="batch-field" hidden>
           <label for="preview-image">Preview image</label>
           <select id="preview-image"></select>
         </div>
         <div class="viewer" id="viewer">
           <canvas id="preview" aria-label="Source and graded preview"></canvas>
-          <div class="empty-preview" id="empty-preview"><div class="aperture">◉</div><h3>A different light starts here.</h3><p>Choose one video or one or more photos to begin.</p><label class="primary-button" for="source-input">Open your footage <span>＋</span></label><button id="demo" class="demo-button" disabled>Or try a sample look ↗</button><small>MP4, WebM, JPG, PNG, DNG · processed locally</small></div>
-          <div class="viewer-label original-label" hidden>ORIGINAL</div><div class="viewer-label graded-label" hidden>GRADED</div>
+          <div class="empty-preview" id="empty-preview">
+            <span class="preview-icon" aria-hidden="true"></span>
+            <h3>Add your footage</h3>
+            <p>Choose one video or a batch of photos.</p>
+            <div class="empty-actions">
+              <label class="primary-button" for="source-input"><span aria-hidden="true">＋</span> Open files</label>
+              <button id="demo" class="demo-button" disabled>Try sample</button>
+            </div>
+          </div>
+          <div class="viewer-label original-label" hidden>Original</div><div class="viewer-label graded-label" hidden>Graded</div>
           <div class="comparison-overlay" id="comparison-overlay" hidden>
             <div class="split-line" id="split-line" aria-hidden="true"><span>↔</span></div>
             <input id="comparison" class="comparison" type="range" min="0" max="100" value="50" aria-label="Before and after split" />
           </div>
         </div>
         <div class="transport"><button id="play" class="icon-button" disabled aria-label="Play or pause video">▶</button><span class="time" id="time">00:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Video position" disabled /><span class="time" id="duration">00:00</span><span class="viewer-format" id="viewer-format">NO MEDIA</span></div>
-        <div class="viewer-footnote"><span id="source-name">Your original, with every detail intact.</span><span>ONE LOOK · EVERY FRAME</span></div>
+        <div class="viewer-footnote"><span id="source-name">No source selected</span><span>MP4, WebM, JPG, PNG, DNG</span></div>
       </section>
       <aside class="controls">
-        <section class="reference-panel"><div class="panel-top"><h2><span class="step-number">02</span> The inspiration</h2><label class="text-button" for="reference-input">Choose image ↗</label><input id="reference-input" type="file" accept="image/*" hidden /></div><label class="reference-drop" for="reference-input"><img id="reference-preview" alt="Your color reference" hidden /><div id="reference-empty"><span>▧</span><p>A scene you keep coming back to.</p><small>Choose a reference photograph</small></div></label><p class="reference-caption" id="reference-name">For the closest match, choose a similar scene.</p></section>
-        <section class="look-panel"><div class="panel-top"><h2><span class="step-number">03</span> Make it yours</h2><span class="tiny-label">16³ LUT</span></div><div id="batch-options" class="batch-options" hidden>
+        <section class="reference-panel">
+          <div class="panel-top"><h2>Reference image</h2><label class="text-button" for="reference-input">Choose image</label><input id="reference-input" type="file" accept="image/*" hidden /></div>
+          <label class="reference-drop" for="reference-input">
+            <img id="reference-preview" alt="Your color reference" hidden />
+            <span id="reference-empty"><span class="reference-icon" aria-hidden="true">＋</span><span>Add a reference photo</span></span>
+          </label>
+          <p class="reference-caption" id="reference-name">Choose a similar scene for a closer match.</p>
+        </section>
+        <section class="look-panel"><div class="panel-top"><h2>Color grade</h2><span class="tiny-label">16³ LUT</span></div><div id="batch-options" class="batch-options" hidden>
           <label class="batch-toggle"><input id="shared-lut" type="checkbox" /> Use one LUT for all images</label>
           <div id="batch-anchor" class="batch-field" hidden>
             <label for="lut-source">Image to generate the LUT from</label>
@@ -56,13 +120,12 @@
             </div>
           </details>
         </section>
-        <div class="local-note"><span>◈</span><p>A small model. All yours.<br/><small id="model-note">Trained locally · runs in your browser</small></p></div>
       </aside>
     </div>
-    <section class="process-note"><span class="process-mark">✧</span><div><h2>Borrow the palette. Keep the story.</h2><p>The model compares your reference with a source image or video frame. For photos, you can generate a look for each image or share one across a batch. A video uses one look for every frame.</p></div><a href="#about" id="about-toggle" aria-expanded="false">About the model ↗</a></section>
-    <section id="about" class="about-panel" hidden><h2>Small enough to run here.</h2><p>This is a compact alternative inspired by <a href="https://arxiv.org/abs/2508.00548" target="_blank" rel="noopener">Video Color Grading via Look-Up Table Generation</a>. A Siamese CNN predicts a smooth 16³ LUT. It replaces the paper’s diffusion network and was trained from scratch on synthetic color grades applied to natural photographs. It has not been distilled from the authors’ model or shown to match its artistic style transfer.</p><p>Best suited to related scenes and display RGB images. Camera log footage, HDR, and unrelated compositions are outside the training scope. The initial checkpoint uses BSDS300 images and is a non-commercial research demo. <a href="/models/training-report.json" target="_blank">View training results ↗</a></p><p id="metrics"></p><p><a href="/raw-decoder-notices.txt">RAW decoder source and licenses ↗</a></p></section>
+    <div class="model-info"><span id="model-note">Model runs in your browser</span><a href="#about" id="about-toggle" aria-expanded="false" aria-controls="about">About the model</a></div>
+    <section id="about" class="about-panel" hidden><h2>About the color model</h2><p>This is a compact alternative inspired by <a href="https://arxiv.org/abs/2508.00548" target="_blank" rel="noopener">Video Color Grading via Look-Up Table Generation</a>. A Siamese CNN predicts a smooth 16³ LUT. It replaces the paper’s diffusion network and was trained from scratch on synthetic color grades applied to natural photographs. It has not been distilled from the authors’ model or shown to match its artistic style transfer.</p><p>Best suited to related scenes and display RGB images. Camera log footage, HDR, and unrelated compositions are outside the training scope. The initial checkpoint uses BSDS300 images and is a non-commercial research demo. <a href="/models/training-report.json" target="_blank">View training results ↗</a></p><p id="metrics"></p><p><a href="/raw-decoder-notices.txt">RAW decoder source and licenses ↗</a></p></section>
   </main>
-  <footer><span>chroma / a color study</span><span>Built around light, not uploads.</span><a href="https://github.com/seunghyuns98/VideoColorGrading" target="_blank" rel="noopener">Inspired by the research ↗</a></footer>
+  <footer><span>Chroma · research demo</span><a href="https://github.com/seunghyuns98/VideoColorGrading" target="_blank" rel="noopener">Research project ↗</a></footer>
   <video id="source-video" muted playsinline preload="auto" hidden></video>
   <script type="module" src="/web/main.js"></script>
 </body>

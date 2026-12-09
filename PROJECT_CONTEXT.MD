@@ -42,6 +42,9 @@ third-party license notices.
 - Vite 7 / vanilla JavaScript interface in `web/`, with ONNX Runtime Web 1.23.2
   WebGPU inference and explicit local WASM CPU fallback. WebGL 2 applies the LUT
   to frames. No backend inference or media uploads.
+- The responsive color-grading workspace uses shared light and dark CSS colors
+  and a neutral preview surround in both themes. The theme defaults to System.
+  Explicit Light and Dark selections are saved in browser local storage.
 - Features: image/video source, reference image, manual source-frame selection,
   before/after divider, strength, .cube, PNG and real-time video exports, export
   cancellation, attributed sample pair, model information/report. The comparison
